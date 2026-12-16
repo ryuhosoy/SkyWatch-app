@@ -31,6 +31,10 @@ export interface Aircraft {
   aircraftType: string | null;
   aircraftIcaoType: string | null;
   aircraftManufacturer: string | null;
+  /** このデータを端末が受信した時刻（epoch ms）。AR の位置補間用 */
+  fetchedAtMs?: number;
+  /** 受信時点で、位置データが観測から何秒古かったか（秒）。AR の位置補間用 */
+  dataAgeSec?: number;
 }
 
 export interface Coordinates {

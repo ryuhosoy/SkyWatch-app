@@ -120,9 +120,16 @@ export async function fetchAircraftOverhead(
     return [];
   }
 
+  const fetchedAtMs = Date.now();
+
   const dedupedByIcao = data.states
     .filter((s: OpenSkyState) => s[5] != null && s[6] != null)
     .map((s: OpenSkyState): Aircraft => {
+      const observedAtSec = s[3] ?? s[4];
+      const dataAgeSec =
+        typeof data.time === 'number' && observedAtSec != null
+          ? Math.max(0, data.time - observedAtSec)
+          : 0;
       const altMeters = s[7] ?? s[13] ?? 0;
       const callsign = s[1] ? s[1].trim() : null;
       const acLat = s[6] as number;
@@ -162,6 +169,8 @@ export async function fetchAircraftOverhead(
         aircraftType: null,
         aircraftIcaoType: null,
         aircraftManufacturer: null,
+        fetchedAtMs,
+        dataAgeSec,
       };
     })
     .reduce((byIcao: Map<string, Aircraft>, ac) => {

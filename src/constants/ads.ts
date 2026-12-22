@@ -20,6 +20,9 @@ export type NativeAdCorner =
 export const NATIVE_CELL_MIN_WIDTH = 170;
 export const NATIVE_CELL_HEIGHT = 72;
 
+/** ネイティブ広告の再読み込み間隔（AdMob 推奨の下限付近） */
+export const NATIVE_AD_REFRESH_INTERVAL_MS = 60_000;
+
 const AD_KEYWORDS = ['aviation', 'aircraft', 'flight', 'travel'] as const;
 
 export const adRequestKeywords = [...AD_KEYWORDS];

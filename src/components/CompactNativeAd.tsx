@@ -10,6 +10,7 @@ import {
 import {
   adRequestKeywords,
   getNativeAdUnitId,
+  NATIVE_AD_REFRESH_INTERVAL_MS,
   NATIVE_CELL_HEIGHT,
   type NativeAdCorner,
 } from '../constants/ads';
@@ -31,6 +32,7 @@ export default function CompactNativeAd({
   corner,
 }: Props): React.JSX.Element | null {
   const [nativeAd, setNativeAd] = useState<NativeAd | null>(null);
+  const [adGeneration, setAdGeneration] = useState(0);
   const [failed, setFailed] = useState(false);
   const [viewSize, setViewSize] = useState<{ w: number; h: number } | null>(
     null,
@@ -40,31 +42,49 @@ export default function CompactNativeAd({
   const cellH = Math.floor(NATIVE_CELL_HEIGHT);
 
   useEffect(() => {
-    let cancelled = false;
-    let loaded: NativeAd | null = null;
+    setNativeAd(null);
+    setFailed(false);
+    setAdGeneration(0);
+    setViewSize(null);
+  }, [slotKey, corner]);
 
-    NativeAd.createForAdRequest(getNativeAdUnitId(corner), {
-      keywords: adRequestKeywords,
-      startVideoMuted: true,
-      adChoicesPlacement: NativeAdChoicesPlacement.TOP_RIGHT,
-    })
-      .then((ad) => {
-        if (cancelled) {
-          ad.destroy();
-          return;
-        }
-        loaded = ad;
-        setNativeAd(ad);
+  useEffect(() => {
+    let cancelled = false;
+    let currentAd: NativeAd | null = null;
+
+    const loadAd = (): void => {
+      NativeAd.createForAdRequest(getNativeAdUnitId(corner), {
+        keywords: adRequestKeywords,
+        startVideoMuted: true,
+        adChoicesPlacement: NativeAdChoicesPlacement.TOP_RIGHT,
       })
-      .catch(() => {
-        if (!cancelled) {
-          setFailed(true);
-        }
-      });
+        .then((ad) => {
+          if (cancelled) {
+            ad.destroy();
+            return;
+          }
+          const previous = currentAd;
+          currentAd = ad;
+          setNativeAd(ad);
+          setFailed(false);
+          setAdGeneration((g) => g + 1);
+          previous?.destroy();
+        })
+        .catch(() => {
+          if (!cancelled && currentAd == null) {
+            setFailed(true);
+          }
+        });
+    };
+
+    loadAd();
+
+    const refreshId = setInterval(loadAd, NATIVE_AD_REFRESH_INTERVAL_MS);
 
     return () => {
       cancelled = true;
-      loaded?.destroy();
+      clearInterval(refreshId);
+      currentAd?.destroy();
     };
   }, [slotKey, corner]);
 
@@ -77,6 +97,7 @@ export default function CompactNativeAd({
 
   return (
     <NativeAdView
+      key={adGeneration}
       nativeAd={nativeAd}
       style={{
         width: adW,
